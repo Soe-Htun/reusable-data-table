@@ -69,6 +69,6 @@ Pagination over virtualization (fits the dataset; would slot behind the same API
 
 ## Deployment
 
-Netlify — the official Next.js runtime is picked up automatically (see `netlify.toml`). Connect the repo, or `netlify deploy --build`.
+Netlify — auto-detects Next.js, no config needed. Connect the repo, or `netlify deploy --build`.
 
 > **Live URL:** https://reusabledatatable.netlify.app
