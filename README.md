@@ -1,8 +1,8 @@
-# Reusable Data Table — Part 2
+# Reusable Data Table
 
-A from-scratch, generic, fully-typed React data table (no TanStack/AG Grid/MUI), rendering a fitness-studio **class timetable**, plus a demo page proving it's reusable with a second dataset and the server-side / on-demand modes.
+A from-scratch, generic, fully-typed React data table built for the Part 2 component engineering challenge. It renders a fitness-studio **class timetable** and includes a second route that proves the table is reusable with a different dataset plus server-side and on-demand modes.
 
-**Stack:** Next.js 14 · React 18 · TypeScript · Tailwind · lucide-react (icons only).
+**Stack:** Next.js 14 · React 18 · TypeScript · Tailwind · lucide-react.
 
 ## Setup
 
@@ -11,64 +11,73 @@ npm install
 npm run dev      # http://localhost:3000
 ```
 
-No backend or env vars — data is mocked in-process. `npm run build` / `typecheck` also available.
+No backend or env vars are required. Data is mocked in-process. `npm run build` and `npm run typecheck` are also available.
 
-- **`/`** — timetable (real usage): client-side sort + pagination, inline expandable rows, pinned Class column, skeletons.
-- **`/demo`** — same table with server-side sort/pagination + on-demand fetch (error/retry), and a differently-shaped product dataset.
+- **`/`** - timetable: client-side sort + pagination, inline expandable rows, pinned `Class` column, skeletons.
+- **`/demo`** - the same table with server-side sort/pagination, on-demand fetch with error/retry, and a differently-shaped product dataset.
 
-## Project structure
+## Project Structure
 
-```
+```text
 src/
-├─ app/                 # Next.js routes: / (timetable) and /demo
+├─ app/
+│  └─ (dashboard)/      # route group for / and /demo
 ├─ components/
-│  ├─ data-table/       # ⭐ the reusable table (self-contained: hooks, types, utils inside)
-│  ├─ ui/               # Badge, Button, Skeleton, Spinner
-│  └─ layout/           # page chrome
-├─ features/            # app usage of the table
-│  ├─ timetable/        # columns, data, view (real usage)
-│  └─ demo/             # 2nd dataset + server-side / on-demand
-├─ services/            # mock API endpoints (classes, products)
-├─ lib/http.ts          # reusable typed fetch client + interceptors
+│  ├─ data-table/       # reusable table implementation: hooks, types, utils
+│  ├─ layout/           # shared page chrome
+│  └─ ui/               # Badge, Button, Skeleton, Spinner
+├─ features/            # route-level table usage and datasets
+│  ├─ timetable/        # real usage: columns, data, view
+│  └─ demo/             # second dataset + server-side / on-demand demo
+├─ lib/http.ts          # typed fetch client + interceptors
+├─ services/            # mock API adapters and shared transport helpers
 └─ mocks/products.json  # JSON mock data
 ```
 
-Everything the table needs lives inside `components/data-table/`, so it stays a drop-in package; domain code lives in `features/`.
+`components/data-table/` stays drop-in and domain-agnostic. Route-specific code lives in `features/`. The routes are grouped under `src/app/(dashboard)/` so the filesystem stays clean while the public URLs remain `/` and `/demo`. The shared mock transport helpers in `src/services/mock.ts` are used by the service adapters to simulate latency and JSON responses.
+
+## Routing
+
+- `/` renders the timetable dashboard.
+- `/demo` renders the reusable table demo with server-mode and on-demand expansion.
+- `src/app/(dashboard)/layout.tsx` keeps the route group explicit without changing the URL structure.
 
 ## Features
 
-Client + server sorting (asc/desc/none) and pagination · expandable rows in both inline and on-demand modes · pinned column with scroll shadow · skeleton rows · loading/empty/error states · keyboard + ARIA · `prefers-reduced-motion`. (Server-side modes are the optional bonuses; both are done.)
+Client and server sorting (asc/desc/none) and pagination · expandable rows in inline and on-demand modes · pinned column with scroll shadow · skeleton rows · loading/empty/error states · keyboard and ARIA support · `prefers-reduced-motion`.
 
-## Component API & columns
+## Component API
 
-Generic over the row type and driven by an array of column defs — never hard-coded. Each column declares `id`, `header`, an optional `accessor` (comparable value for sorting), an optional `cell` renderer, and `sortable` / `width` / `align` / `pinned`. Only `data`, `columns`, `getRowId` are required. Keeping `accessor` and `cell` separate lets a column sort by one value but show another (Time sorts by minutes, shows `10:00 AM – 11:00 AM`).
+The table is generic over the row type and is driven entirely by column definitions. Each column defines `id`, `header`, an optional `accessor` for sorting, an optional `cell` renderer, and optional `sortable` / `width` / `align` / `pinned` flags. Only `data`, `columns`, and `getRowId` are required.
 
-## Client vs server (sort & pagination)
+This keeps sorting separate from presentation, so a column can sort by one value and render another. For example, `Time` sorts by minutes but displays `10:00 AM - 11:00 AM`.
 
-Controlled/uncontrolled pattern. Uncontrolled → the table sorts and slices itself (client-side). Given controlled props plus `manualSorting` / `manualPagination` + `totalItems`, it only emits changes and the parent supplies the page (server-side).
+## Client vs Server
 
-## Expandable rows
+The table supports both uncontrolled and controlled usage. In uncontrolled mode it sorts and paginates locally. When the parent supplies controlled props plus `manualSorting` / `manualPagination` and `totalItems`, the table only emits changes and the parent owns data fetching.
 
-`renderExpanded` returns any node, shown full-width below the row with a smooth transition. Inline: children ship with the data. On-demand: content mounts on open and lazy-fetches via `useLazyExpansion`, which caches per row and exposes loading / error / retry.
+## Expandable Rows
 
-## Sticky column
+`renderExpanded` returns any node and renders it full-width below the row. Inline rows ship with the data. On-demand rows mount when opened and lazy-fetch through `useLazyExpansion`, which caches per row and exposes loading, error, and retry state.
 
-`position: sticky` with a computed `left` offset; opaque cell background; a shadow that shows only once scrolled horizontally. On mobile the pinned column stays while the rest scrolls.
+## Sticky Column
 
-## State management
+The pinned column uses `position: sticky` with a computed `left` offset, opaque cell backgrounds, and a shadow that appears only after horizontal scrolling.
 
-Local React state via small hooks — no external store, since sort/pagination/expansion are local to one table. The controlled/uncontrolled bridge lets consumers lift state up for server mode. Derived data is memoized.
+## State Management
 
-## Data layer
+Local React state is handled by small hooks. There is no external store because sorting, pagination, and expansion are scoped to a single table. The controlled/uncontrolled bridge is what makes server mode possible.
 
-A small typed `fetch` wrapper (`lib/http.ts`) with interceptors. Mock services encode payloads into `data:` URLs and fetch through it with latency + on-demand failures, so swapping to a real backend is just a URL change.
+## Data Layer
 
-## Tradeoffs & assumptions
+`lib/http.ts` is a small typed `fetch` wrapper with interceptors. The mock services encode payloads into `data:` URLs and send them through the same client, so replacing the mock source with a real backend is mostly a URL change.
 
-Pagination over virtualization (fits the dataset; would slot behind the same API for 10k+ rows) · pinned columns need an explicit width (offsets must be known before paint) · native `<table>` for accessibility. Data is generated deterministically (SSR/hydration match); one level of expansion; left-pinning only.
+## Tradeoffs
+
+Pagination is used instead of virtualization because the dataset is small and the API would still scale behind the same interface. Pinned columns require explicit widths so offsets can be computed before paint. The table uses native `<table>` semantics for accessibility. Data is generated deterministically to avoid SSR/hydration mismatch.
 
 ## Deployment
 
-Netlify — auto-detects Next.js, no config needed. Connect the repo, or `netlify deploy --build`.
+Netlify auto-detects Next.js. Connect the repo, or run `netlify deploy --build`.
 
-> **Live URL:** https://reusabledatatable.netlify.app
+> Live URL: https://reusabledatatable.netlify.app

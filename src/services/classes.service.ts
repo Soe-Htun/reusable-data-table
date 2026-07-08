@@ -97,6 +97,6 @@ export async function fetchAttendees(classId: string): Promise<Attendee[]> {
   }
 
   const url = toDataUrl({ items: cls.attendees ?? [] });
-  const res = await http.get<{ items: Attendee[] }>(url);
+  const res = await http.get<{ items:   [] }>(url);
   return res.items;
 }
