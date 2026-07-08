@@ -24,7 +24,7 @@ function Section({
 
 export default function DemoPage() {
   return (
-    <PageShell active="demo">
+    <PageShell>
       <div className="mb-8">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Component demo

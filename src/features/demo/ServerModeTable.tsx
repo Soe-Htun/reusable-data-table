@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DataTable, type PaginationState, type SortState } from "@/components/data-table";
 import { useLazyExpansion } from "@/components/data-table";
-import { Button } from "@/components/ui/Button";
+import { Button, SearchField } from "@/components/ui";
 
 import { classColumns } from "@/features/timetable/columns";
 import type { Attendee, StudioClass } from "@/features/timetable/types";
@@ -31,6 +31,7 @@ export function ServerModeTable() {
     page: 1,
     pageSize: 10,
   });
+  const [search, setSearch] = useState("");
 
   const lazy = useLazyExpansion<Attendee[]>((id) => fetchAttendees(id));
 
@@ -40,12 +41,13 @@ export function ServerModeTable() {
     const shouldFail = failNextRef.current;
     failNextRef.current = false; // consume the one-shot flag
     try {
-      const result = await fetchClasses({
-        page: pagination.page,
-        pageSize: pagination.pageSize,
-        // SortState.columnId can be null ("no sort"); the API wants a concrete key.
-        sort:
-          sort && sort.columnId
+        const result = await fetchClasses({
+          page: pagination.page,
+          pageSize: pagination.pageSize,
+          search,
+          // SortState.columnId can be null ("no sort"); the API wants a concrete key.
+          sort:
+            sort && sort.columnId
             ? { columnId: sort.columnId, direction: sort.direction }
             : undefined,
         shouldFail,
@@ -57,7 +59,7 @@ export function ServerModeTable() {
     } finally {
       setLoading(false);
     }
-  }, [pagination.page, pagination.pageSize, sort]);
+  }, [pagination.page, pagination.pageSize, search, sort]);
 
   useEffect(() => {
     load();
@@ -65,7 +67,7 @@ export function ServerModeTable() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-end gap-3">
         <Button
           variant="secondary"
           onClick={() => {
@@ -75,10 +77,16 @@ export function ServerModeTable() {
         >
           Simulate fetch error
         </Button>
-        <span className="text-xs text-slate-500">
-          Sorting &amp; pagination run on the mock &ldquo;server&rdquo;; attendees load on
-          expand.
-        </span>
+        <SearchField
+          label="Search classes"
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setPagination((prev) => ({ ...prev, page: 1 }));
+          }}
+          placeholder="Search classes, instructors, rooms, status"
+          className="w-full max-w-md"
+        />
       </div>
 
       <DataTable<StudioClass>

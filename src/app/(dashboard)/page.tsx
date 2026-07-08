@@ -3,7 +3,7 @@ import { TimetableView } from "@/features/timetable/components/TimetableView";
 
 export default function TimetablePage() {
   return (
-    <PageShell active="timetable">
+    <PageShell>
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Class timetable

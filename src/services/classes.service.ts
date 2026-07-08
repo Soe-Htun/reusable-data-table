@@ -1,5 +1,5 @@
 import { http, HttpError } from "@/lib/http";
-import { generateClasses } from "@/features/timetable/data";
+import { formatTimeRange, generateClasses } from "@/features/timetable/data";
 import type { Attendee, StudioClass } from "@/features/timetable/types";
 
 import { delay, latency, toDataUrl } from "./mock";
@@ -20,6 +20,7 @@ export interface ListParams {
   page: number; // 1-based
   pageSize: number;
   sort?: Sort | null;
+  search?: string;
   /** Force a failure to demo the error state. */
   shouldFail?: boolean;
 }
@@ -38,6 +39,22 @@ const SORT_ACCESSORS: Record<string, (c: StudioClass) => string | number> = {
   room: (c) => c.room,
 };
 
+function matchesSearch(row: StudioClass, search: string) {
+  const query = search.trim().toLowerCase();
+  if (!query) return true;
+
+  return [
+    row.name,
+    row.instructor,
+    row.room,
+    row.status,
+    formatTimeRange(row.startMinutes, row.durationMinutes),
+  ]
+    .join(" ")
+    .toLowerCase()
+    .includes(query);
+}
+
 /** GET /classes — server-side sort + pagination; returns the page + total. */
 export async function fetchClasses(params: ListParams): Promise<ListResult<StudioClass>> {
   await delay(latency());
@@ -46,6 +63,9 @@ export async function fetchClasses(params: ListParams): Promise<ListResult<Studi
   }
 
   let rows = [...DB];
+  if (params.search) {
+    rows = rows.filter((row) => matchesSearch(row, params.search ?? ""));
+  }
   if (params.sort) {
     const accessor = SORT_ACCESSORS[params.sort.columnId];
     if (accessor) {

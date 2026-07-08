@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Star } from "lucide-react";
 
 import { DataTable, type ColumnDef } from "@/components/data-table";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, SearchField } from "@/components/ui";
 import { fetchProducts } from "@/services/products.service";
 
 import type { Product } from "./products";
@@ -18,6 +18,7 @@ const currency = new Intl.NumberFormat("en-US", {
 export function SecondDatasetTable() {
   const [data, setData] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     fetchProducts()
@@ -100,16 +101,40 @@ export function SecondDatasetTable() {
     [],
   );
 
+  const filteredData = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return data;
+
+    return data.filter((product) =>
+      [product.sku, product.name, product.category, String(product.price), String(product.stock)]
+        .join(" ")
+        .toLowerCase()
+        .includes(query),
+    );
+  }, [data, search]);
+
   return (
-    <DataTable<Product>
-      aria-label="Product catalog"
-      data={data}
-      columns={columns}
-      getRowId={(p) => p.sku}
-      loading={loading}
-      itemNoun="products"
-      defaultSort={{ columnId: "name", direction: "asc" }}
-      defaultPagination={{ page: 1, pageSize: 5 }}
-    />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <SearchField
+          label="Search products"
+          value={search}
+          onChange={setSearch}
+          placeholder="Search SKU, product, category, stock"
+          className="w-full max-w-md"
+        />
+      </div>
+
+      <DataTable<Product>
+        aria-label="Product catalog"
+        data={filteredData}
+        columns={columns}
+        getRowId={(p) => p.sku}
+        loading={loading}
+        itemNoun="products"
+        defaultSort={{ columnId: "name", direction: "asc" }}
+        defaultPagination={{ page: 1, pageSize: 5 }}
+      />
+    </div>
   );
 }

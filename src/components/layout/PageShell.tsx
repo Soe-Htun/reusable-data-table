@@ -1,21 +1,43 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { Dumbbell } from "lucide-react";
 
 // Minimal SaaS-style page chrome shared by both routes.
 export function PageShell({
-  active,
   children,
 }: {
-  active: "timetable" | "demo";
   children: ReactNode;
 }) {
-  const linkClass = (key: string) =>
-    `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-      active === key
-        ? "bg-brand text-white"
-        : "text-slate-600 hover:bg-slate-100"
-    }`;
+  const pathname = usePathname();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [pendingHref, setPendingHref] = useState<"/" | "/demo" | null>(null);
+
+  const isActive = (href: "/" | "/demo") => pathname === href || pendingHref === href;
+  const linkClass = (href: "/" | "/demo") =>
+    [
+      "rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200",
+      "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-soft focus-visible:ring-offset-2",
+      isActive(href)
+        ? "bg-brand text-white shadow-sm"
+        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+      isPending ? "pointer-events-none" : "",
+    ].join(" ");
+
+  const navigate = (href: "/" | "/demo") => {
+    setPendingHref(href);
+    startTransition(() => {
+      router.push(href);
+    });
+  };
+
+  useEffect(() => {
+    if (pendingHref && pathname === pendingHref) {
+      setPendingHref(null);
+    }
+  }, [pathname, pendingHref]);
 
   return (
     <div className="min-h-screen">
@@ -28,12 +50,12 @@ export function PageShell({
             <span className="font-semibold text-slate-800">Studio Admin</span>
           </div>
           <nav className="flex items-center gap-1">
-            <Link href="/" className={linkClass("timetable")}>
+            <button type="button" onClick={() => navigate("/")} className={linkClass("/")}>
               Timetable
-            </Link>
-            <Link href="/demo" className={linkClass("demo")}>
+            </button>
+            <button type="button" onClick={() => navigate("/demo")} className={linkClass("/demo")}>
               Component demo
-            </Link>
+            </button>
           </nav>
         </div>
       </header>

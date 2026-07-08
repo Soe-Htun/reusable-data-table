@@ -11,8 +11,8 @@ npm run dev      # http://localhost:3000
 
 No backend or env vars are required. Data is mocked in-process. `npm run build` and `npm run typecheck` are also available.
 
-- **`/`** - timetable: client-side sort + pagination, inline expandable rows, pinned `Class` column, skeletons.
-- **`/demo`** - the same table with server-side sort/pagination, on-demand fetch with error/retry, and a differently-shaped product dataset.
+- **`/`** - timetable: client-side search, sort + pagination, inline expandable rows, pinned `Class` column, skeletons.
+- **`/demo`** - the same table with server-side search, sort + pagination, on-demand fetch with error/retry, and a differently-shaped product dataset.
 
 ## Project Structure
 
@@ -39,10 +39,11 @@ src/
 - `/` renders the timetable dashboard.
 - `/demo` renders the reusable table demo with server-mode and on-demand expansion.
 - `src/app/(dashboard)/layout.tsx` keeps the route group explicit without changing the URL structure.
+- The top nav is client-side and updates the active state immediately on click for a smoother route transition.
 
 ## Features
 
-Client and server sorting (asc/desc/none) and pagination · expandable rows in inline and on-demand modes · pinned column with scroll shadow · skeleton rows · loading/empty/error states · keyboard and ARIA support · `prefers-reduced-motion`.
+Client and server search · client and server sorting (asc/desc/none) and pagination · expandable rows in inline and on-demand modes · pinned column with scroll shadow · skeleton rows · loading/empty/error states · keyboard and ARIA support · `prefers-reduced-motion`.
 
 ## Component API
 
@@ -53,6 +54,12 @@ This keeps sorting separate from presentation, so a column can sort by one value
 ## Client vs Server
 
 The table supports both uncontrolled and controlled usage. In uncontrolled mode it sorts and paginates locally. When the parent supplies controlled props plus `manualSorting` / `manualPagination` and `totalItems`, the table only emits changes and the parent owns data fetching.
+
+## Search And Pagination
+
+- `/` loads the full timetable once, then filters and paginates on the client.
+- `/demo` sends `search`, `sort`, `page`, and `pageSize` to the mock service, which filters and slices server-side before returning the current page.
+- Both routes keep search outside the table component so the table remains generic and reusable.
 
 ## Expandable Rows
 
