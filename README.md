@@ -1,7 +1,5 @@
 # Reusable Data Table
 
-A from-scratch, generic, fully-typed React data table built for the Part 2 component engineering challenge. It renders a fitness-studio **class timetable** and includes a second route that proves the table is reusable with a different dataset plus server-side and on-demand modes.
-
 **Stack:** Next.js 14 · React 18 · TypeScript · Tailwind · lucide-react.
 
 ## Setup
